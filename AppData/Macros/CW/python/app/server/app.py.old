@@ -1,0 +1,105 @@
+# python/app/server/app.py
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+# 1. Setup logging for windowless mode (pythonw)
+current_dir = os.path.dirname(os.path.abspath(__file__))
+log_file = os.path.join(current_dir, "server_log.txt")
+sys.stdout = open(log_file, "a", buffering=1)
+sys.stderr = sys.stdout
+
+# current_dir is .../python/app/server
+current_dir = os.path.dirname(os.path.abspath(__file__))
+
+# Go up 2 levels from 'server' to get to 'python'
+python_root = os.path.dirname(os.path.dirname(current_dir))
+
+if python_root not in sys.path:
+    sys.path.insert(0, python_root)
+
+# Define project_root (.../Macros/CW) and macros_root (.../Macros)
+project_root = os.path.dirname(python_root)
+macros_root = os.path.dirname(project_root)
+
+# Path to debug log folder sitting in the Macros folder
+private_folder = os.path.join(macros_root, "CWprivate")
+has_private_logic = False
+
+if os.path.exists(private_folder):
+    if private_folder not in sys.path:
+        sys.path.append(private_folder)
+    has_private_logic = True
+
+# Import standard public logic
+from app.server.adventure_public import handle_adventure_request
+
+# Import spatial mapping analysis module
+from app.server.mystery_public import handle_mystery_request
+
+class CWHandler(BaseHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        super().end_headers()
+
+    def do_GET(self):
+        try:
+            # Determine if this is a private action request
+            is_private_action = "action=adventure_private" in self.path
+
+            # Route to Private Script
+            if is_private_action and has_private_logic:
+                import adventure_private
+                # Use getattr to safely call the function
+                func = getattr(adventure_private, 'handle_private_request', None)
+                if func:
+                    func(self)
+                else:
+                    raise Exception("Function handle_private_request not found in adventure_private.py")
+            
+            # Route to Public Script
+            elif self.path.startswith("/adventure"):
+                handle_adventure_request(self)
+
+# Intercept requests targeting your new project capsule folder layout
+            elif self.path.startswith("/MysteryLocator"):
+                handle_mystery_request(self)
+                            
+            elif self.path == "/hello":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b'{"message": "Hello from CW server"}')
+                
+            else:
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b'{"error": "Not Found"}')
+
+        except Exception as e:
+            # THIS IS THE KEY: Log the actual error to server_log.txt
+            import traceback
+            print("--- SERVER CRASH ERROR ---")
+            traceback.print_exc() 
+            print("--------------------------")
+            
+            self.send_response(500)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            err_msg = f'{{"error": "Internal Server Error", "details": "{str(e)}"}}'
+            self.wfile.write(err_msg.encode())
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 49752
+    server_address = ("127.0.0.1", port)
+    httpd = HTTPServer(server_address, CWHandler)
+    print(f"CW server starting on http://127.0.0.1:{port}")
+    
+    try:
+        httpd.serve_forever()
+    except Exception as e:
+        print(f"Server error: {e}")
+    finally:
+        httpd.server_close()
