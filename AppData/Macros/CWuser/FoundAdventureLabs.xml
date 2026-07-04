@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Settings>
+  <Var>
+    <Name>cboMyFinds</Name>
+    <Type>String</Type>
+    <Data>MyFinds</Data>
+  </Var>
+  <Var>
+    <Name>chkReport</Name>
+    <Type>Boolean</Type>
+    <Data>True</Data>
+  </Var>
+  <Var>
+    <Name>cboFilter</Name>
+    <Type>String</Type>
+    <Data>5. Incomplete Adventures</Data>
+  </Var>
+  <Var>
+    <Name>chkBackupALFinds</Name>
+    <Type>Boolean</Type>
+    <Data>False</Data>
+  </Var>
+  <Var>
+    <Name>pause</Name>
+    <Type>Boolean</Type>
+    <Data>True</Data>
+  </Var>
+  <Var>
+    <Name>commit</Name>
+    <Type>String</Type>
+    <Data>1</Data>
+  </Var>
+  <Var>
+    <Name>advId</Name>
+    <Type>String</Type>
+    <Data/>
+  </Var>
+  <Var>
+    <Name>advNew</Name>
+    <Type>Number</Type>
+    <Data>0</Data>
+  </Var>
+  <Var>
+    <Name>advsIncomplete</Name>
+    <Type>Number</Type>
+    <Data>0</Data>
+  </Var>
+  <Var>
+    <Name>AdvLastrun</Name>
+    <Type>Date</Type>
+    <Data>20000503</Data>
+  </Var>
+</Settings>

@@ -1,0 +1,551 @@
+# MacDescription=Main menu for CW Workflow macros.
+# MacFileName=CW.gsk
+# MacAuthor=Billy of Clan Wallace
+# MacVersion=3.1
+# MacUrl=
+
+# View the full version history via the 'Version History' button on the CW Menu Form (opens Google Docs)
+
+### MUST UPDATE MacVersion ON MY WEBSITE
+
+OPTION Explicit=Yes
+GOSUB Name=Declarations # Not required, but feels right and list is collapsible
+
+
+GOSUB Name=Macroparms # Macro called with parameter
+GOSUB Name=GlobalInit # Every macro shares this initialisation code (in 'Lib')
+GOSUB Name=Init # Macro specific initialisation code
+GOSUB Name=MenuForm # The CW Workflow main menu
+
+BEGINSUB Name=Macroparms
+# Check the parameter passed for what param to call
+	IF $_MacroParms<>""
+		$pathCW="$_AppData\macros\CW"
+		$param="$_MacroParms"
+		BEGINCASE
+			CASE $param="Translate"
+				MACRO File="$pathCW\Translate.gsk?Translate" VarScope=Local
+			OTHERWISE    
+				CANCEL
+		ENDCASE
+		CANCEL
+	ENDIF
+ENDSUB # Macroparms
+
+BEGINSUB Name=Init
+
+# Create a separate folder for the CW database and each macro's macsettings file
+	IF Not(FolderExists( $pathCWuser ))
+		$S="if not exist " + $_Quote + $pathCWuser + $_Quote + " mkdir " + $_Quote +  $pathCWuser + $_Quote
+		RUNPGM Pgm=$comspec Parms=/c $S Wait=Yes
+	ENDIF
+
+# Get the current version
+	$version=Val(MacHeader("MacVersion"))
+
+# Get the latest version
+	$versionRequired=Val(GetUrl("https://www.clanwallace.me.uk/gsak/"))
+
+# Do we need an update?
+	IF $versionRequired>$version
+		MSGOK Msg="You are currently using version $version of the CW macro.$p Please update the CW macro to version $versionRequired.$br The download page will now open in your Browser."
+		$url="https://gsak.net/board/index.php?showtopic=37300&view=findpost&p=286815"
+		WEB Url=$url
+		$setup=True
+		CANCEL
+	ENDIF
+
+# Must run the setup on the first run of this macro
+	IF $firstRun
+		$setup=True
+	ENDIF
+
+# Do we need a setup check?
+	IF $setup
+# Now all contained in this macro
+		MACRO File="$pathCW\Settings.gsk" VarScope=GlobalRestore
+	ENDIF
+
+	$frmMenu=Replace("%%path%%","$_appdata",$frmMenu)	
+
+# Macro Summaries
+	$RegionManager=" Keep one or more 'Large Regions' up to date with 'Missing Caches'."
+	$MissingAdventures=" Keep one or more 'Large Areas' up to date with 'Missing Adventure Labs'.$br Guides you with the creation of Area Adventure Circles."
+	$GetArea=" Populate any selected area, up to a 160km (100 mile) radius,$br with Caches and Adventure Labs."
+	$CCManager=" CC Status. Update Missing CCs. Upload Solved CCs. Safe PQs.$br Share CCs and PCNs. Clipboard Solutions.$br Fix incomplete CC GPX Files. Puzzle Club."
+	$Jigsaws="Find Caches that have Jigsaw Puzzles. Mark their progress.$br Add to Bookmark List for easy access by family and friends."
+	$DayTripPlanner=" Persist one or more Day Trip Plans. Add Waypoints. Create Waypoints.$br Flag Targets. Flag Parking for SatNav. Alphanumerically Sort.$br Create Tracks and Routes. Optimise Routes. Waypoint Planner. Plan Reports and Maps."
+	$FoundAdventureLabs=" Process your Adventure Lab Finds. Creates any missing Finds in the $br 'AdventureFinds' database. Generates Progress Report.$br Copy Lab Stage Finds to your 'MyFinds' database."
+	$Translate="Clean and translate cache data. Step one creates ASCII-safe names$br for GSAK grids. Step two generates HTML-safe descriptions,$br preserving emojis and non-ANSI characters via smart entity encoding."
+  $MysteryLocator=" Visualises constraints for unsolved Mystery caches, eliminates impossible locations$br and identifies likely final cache placements. Uses proximity rules, coordinate analysis$br and interactive map tools to narrow the search area."
+	$Workflow="$br For a more detailed$br Overview of all the$br macros,$br have a look at the 'CW$br Workflow' document."
+
+	$databaseList=Sysinfo("Databases")
+	$cboDatabase=$_CurrentDatabase
+ENDSUB 
+
+BEGINSUB Name=MenuForm
+	WHILE True
+    $FormExit=form($frmMenu,"")
+		$macro=""
+
+		BEGINCASE 
+			CASE $formExit="btnMissingAdventures"
+				MACRO File="CW\MissingAdventures.gsk" VarScope=Local
+      CASE $formExit="btnRegionManager"
+				MACRO File="CW\RegionManager.gsk" VarScope=Local
+      CASE $formExit="btnGetArea"
+				IF $_CurrentDatabase=$advDB OR $_CurrentDatabase=$AdvFindsDB
+					MSGOK Msg="The 'Get Area Waypoints' macro cannot import Caches into the '$advDB' or '$AdvFindsDB' databases, because they are dedicated just for Adventure Labs.$p Select your target database and try again."
+				ELSE
+					MACRO File="CW\GetArea.gsk" VarScope=Local
+				ENDIF
+      CASE $formExit="btnCCManager"
+				MACRO File="CW\CC_Manager.gsk" VarScope=Local
+      CASE $formExit="btnJigsaws"
+				MACRO File="CW\Jigsaws.gsk" VarScope=Local
+      CASE $formExit="btnDayTripPlanner"
+				MACRO File="CW\DayTripPlanner.gsk" VarScope=Local
+      CASE $formExit="btnFoundAdventureLabs"
+				MACRO File="CW\FoundAdventureLabs.gsk" VarScope=Local
+      CASE $formExit="btnTranslate"
+				MACRO File="CW\Translate.gsk" VarScope=Local
+      CASE $formExit="btnMysteryLocator"
+				IF $debug
+					MACRO File="CW\MysteryLocator.gsk" VarScope=Local
+				ELSE
+					MSGOK Msg="Under construction"
+				ENDIF
+      CASE $formExit="btnSettings"
+					MACRO File="$pathCW\Settings.gsk" VarScope=GlobalRestore
+      CASE $formExit="btnVersions"
+				WEB Url="https://docs.google.com/document/d/1yNXq5eCoFG_0XE_EHvkgcLDc9ZWpokPLaguzHJGCS5M/edit?tab=t.0#heading=h.c7i47qe0fbjd"
+      CASE $formExit="btnCW"
+				WEB Url="https://docs.google.com/document/d/1O8yyZ18FirTETLRmYX3DDp7MmZeTvSCCNShMN4hZaac"
+      CASE $formExit="btnHelp"
+				WEB Url="https://docs.google.com/document/d/19hbX1OxOzBacOdeisDBDKNUeA6LAa_bWzy_4U5bsYTM"
+      CASE $formExit="cboDatabase"
+				IF $cboDatabase <> $_CurrentDatabase
+					DATABASE Name=$cboDatabase Action=Select
+				ENDIF
+      CASE $formExit="SystemExit"
+        CANCEL
+      CASE $formExit="btnExit"
+				
+# End macro when we get here
+				GOSUB Name=CleanUp
+				CHOOSE Msg=With A Helping Hand From The CW Workflow opt1="             Let's Go Geocaching" Delay=3
+				CANCEL
+    ENDCASE
+		IF $macro<>""
+			GOSUB Name=CheckMacro
+		ENDIF
+  ENDWHILE 
+
+ENDSUB
+
+BEGINSUB Name=AddWP # Create a waypoint in empty database to prevent errors
+	TRANSACTION Action=Begin
+	AddNew
+	$d_Code="BM0000"
+	$d_Name="Delete Me Once You have added some Adventure Labs"
+	$d_CacheType="G"
+	TRANSACTION Action=End
+ENDSUB
+
+<Data> VarName=$frmMenu
+
+Name = frmMenu
+  Type = Form
+  Caption = CW Workflow Menu
+  Height = 563
+  Width = 733
+
+Name = grpRegionManager
+  Type = Groupbox
+  Height = 40
+  Left = 8
+  Top = 50
+  Width = 546
+  Taborder = 0
+
+Name = grpMissingAdventures
+  Type = Groupbox
+  Height = 40
+  Left = 8
+  Top = 8
+  Width = 546
+  Taborder = 1
+
+Name = grpGetArea
+  Type = Groupbox
+  Height = 54
+  Left = 8
+  Top = 92
+  Width = 546
+  Taborder = 2
+
+Name = grpCCManager
+  Type = Groupbox
+  Height = 54
+  Left = 8
+  Top = 148
+  Width = 546
+  Taborder = 3
+
+Name = grpJigsaws
+  Type = Groupbox
+  Height = 40
+  Left = 8
+  Top = 204
+  Width = 546
+  Taborder = 7
+
+Name = grpDayTripPlanner
+  Type = Groupbox
+  Height = 54
+  Left = 8
+  Top = 246
+  Width = 546
+  Taborder = 5
+
+Name = grpFoundAdventureLabs
+  Type = Groupbox
+  Height = 54
+  Left = 8
+  Top = 302
+  Width = 546
+  Taborder = 6
+
+Name = grpHelper
+  Type = Groupbox
+  Height = 57
+  Left = 8
+  Top = 468
+  Width = 705
+  Taborder = 10
+
+Name = grpTranslate
+  Type = Groupbox
+  Height = 57
+  Left = 8
+  Top = 358
+  Width = 546
+  Taborder = 12
+
+Name = grpMysteryLocator
+  Type = Groupbox
+  Height = 57
+  Left = 8
+  Top = 411
+  Width = 545
+  Taborder = 14
+
+Name = CW
+  Type = Image
+  Autosize = Yes
+  File = %%path%%\macros\CW\Images\clanwallace.png
+  Height = 0
+  Left = 562
+  Source = File
+  Top = 2
+  Width = 0
+
+Name = RegionManager
+  Type = Memo
+  Color = 15790320
+  Container = grpRegionManager
+  Height = 40
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnRegionManager
+  Type = Button
+  Container = grpRegionManager
+  Height = 36
+  Left = 408
+  Top = 2
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/earth.bmp" valign="middle" height="25">&nbsp;&nbsp;Region Manager
+
+Name = MissingAdventures
+  Type = Memo
+  Color = 15790320
+  Container = grpMissingAdventures
+  Height = 40
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnMissingAdventures
+  Type = Button
+  Container = grpMissingAdventures
+  Height = 36
+  Left = 408
+  Top = 2
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Q.bmp" valign="middle" height="25"> Missing Adventures
+
+Name = GetArea
+  Type = Memo
+  Color = 15790320
+  Container = grpGetArea
+  Height = 54
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnGetArea
+  Type = Button
+  Container = grpGetArea
+  Height = 36
+  Left = 408
+  Top = 8
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/getArea.bmp" valign="middle" height="25"> Get Area Waypoints
+
+Name = CCManager
+  Type = Memo
+  Color = 15790320
+  Container = grpCCManager
+  Height = 54
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnCCManager
+  Type = Button
+  Container = grpCCManager
+  Height = 36
+  Left = 408
+  Top = 8
+  Width = 134
+  Taborder = 1
+  Caption = <img src="idx:17" halign="left" valign="middle" height="25"> CC &amp; PCN Manager
+
+Name = Jigsaws
+  Type = Memo
+  Color = 15790320
+  Container = grpJigsaws
+  Height = 40
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnJigsaws
+  Type = Button
+  Container = grpJigsaws
+  Height = 36
+  Left = 408
+  Top = 2
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Jigsaws.bmp" valign="middle" height="25"> Jigsaw Manager
+
+Name = DayTripPlanner
+  Type = Memo
+  Color = 15790320
+  Container = grpDayTripPlanner
+  Height = 54
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnDayTripPlanner
+  Type = Button
+  Container = grpDayTripPlanner
+  Height = 36
+  Left = 408
+  Top = 2
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Planner.bmp" valign="middle" height="25"> Day Trip Planner
+
+Name = FoundAdventureLabs
+  Type = Memo
+  Color = 15790320
+  Container = grpFoundAdventureLabs
+  Height = 54
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = Translate
+  Type = Memo
+  Color = 15790320
+  Container = grpTranslate
+  Height = 54
+  Left = 0
+  Readonly = Yes
+  Size = 9
+  Top = 0
+  Width = 542
+  Taborder = 0
+
+Name = btnFoundAdventureLabs
+  Type = Button
+  Container = grpFoundAdventureLabs
+  Height = 36
+  Left = 408
+  Top = 8
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Lab Found.bmp" valign="middle" height="25"> Found Adv' Labs
+
+Name = Workflow
+  Type = Memo
+  Color = 15790320
+  Height = 113
+  Left = 570
+  Readonly = Yes
+  Size = 9
+  Top = 194
+  Width = 138
+  Taborder = 4
+
+Name = btnHelp
+  Type = Button
+  Container = grpHelper
+  Height = 32
+  Left = 608
+  Top = 16
+  Width = 78
+  Taborder = 0
+  Caption = <img src="file://$_AppData/Macros/CW/Images/help.bmp" valign="middle" height="20"> Help
+
+Name = btnExit
+  Type = Button
+  Container = grpHelper
+  Height = 32
+  Left = 440
+  Top = 16
+  Width = 75
+  Taborder = 1
+  Caption = <img src="idx:1" valign="middle" height="20"> Cancel
+
+Name = btnSettings
+  Type = Button
+  Container = grpHelper
+  Height = 32
+  Left = 16
+  Top = 16
+  Width = 129
+  Taborder = 2
+  Caption = <img src="idx:23" halign="left" valign="middle" height="30"> Workflow Settings
+
+Name = btnCW
+  Type = Button
+  Height = 30
+  Left = 584
+  Top = 320
+  Width = 105
+  Taborder = 11
+  Caption = <img src="file://$_AppData/Macros/CW/Images/CWmenu.bmp" valign="middle" height="25"> CW Workflow
+
+Name = btnTranslate
+  Type = Button
+  Container = grpTranslate
+  Height = 36
+  Left = 408
+  Top = 10
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Translate.bmp" valign="middle" height="25"> Translate Cache
+
+Name = cboDatabase
+  Type = Combobox
+  Exitonchange = Yes
+  Height = 21
+  Left = 568
+  Top = 384
+  Values = $databaseList
+  Width = 145
+  Taborder = 13
+
+Name = lblDatabase
+  Type = Label
+  Height = 17
+  Left = 568
+  Top = 368
+  Width = 91
+  Caption = Current Database
+
+Name = btnVersions
+  Type = Button
+  Container = grpHelper
+  Height = 30
+  Left = 224
+  Top = 16
+  Width = 128
+  Taborder = 3
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Clock.bmp" valign="middle" height="24">&nbsp;&nbsp;Version History
+
+Name = MysteryLocator
+  Type = Memo
+  Color = 15790320
+  Container = grpMysteryLocator
+  Height = 54
+  Left = 0
+  Top = 0
+  Width = 545
+  Taborder = 0
+
+Name = btnMysteryLocator
+  Type = Button
+  Container = grpMysteryLocator
+  Height = 36
+  Left = 408
+  Top = 10
+  Width = 134
+  Taborder = 1
+  Caption = <img src="file://$_AppData/Macros/CW/Images/Missing.bmp" valign="middle" height="24">&nbsp;&nbsp;Mystery Locator
+
+<enddata>
+
+
+
+
+BEGINSUB Name=Declarations
+DECLARE Var=$CCManager Type=String
+DECLARE Var=$DayTripPlanner Type=String
+DECLARE Var=$FoundAdventureLabs Type=String
+DECLARE Var=$frmMenu Type=String
+DECLARE Var=$GetArea Type=String
+DECLARE Var=$Jigsaws Type=String
+DECLARE Var=$MissingAdventures Type=String
+DECLARE Var=$param Type=String
+DECLARE Var=$RegionManager Type=String
+DECLARE Var=$Translate Type=String
+DECLARE Var=$MysteryLocator Type=String
+DECLARE Var=$version Type=Numeric
+DECLARE Var=$versionRequired Type=Numeric
+DECLARE Var=$Workflow Type=String
+ENDSUB
+
+# Global Library
+INCLUDE File=CW\Lib.gsk
