@@ -24,7 +24,7 @@ For GSAK macro language, refer to [Command/Functions by Alpha](https://gsak.net/
 
 ## **CW Library of Subroutines**
 
-Each macro in my CW Workflow shares common subroutines (subs) by including my [Lib macro](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CW/Lib.gsk). You will need to refer to this file for certain subs called from other macros.
+Each macro in my CW Workflow shares common subroutines (subs) by including my [Lib macro](AppData/Macros/CW/Lib.gsk). You will need to refer to this file for certain subs called from other macros.
 
 ## **Persistent State**
 
@@ -38,28 +38,28 @@ I use this for any table data that I do not want to create in a GSAK database.
 
 ### *Global State*
 
-All macros share this [cwall.xml](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CWuser/cwAll.xml) file.
+All macros share this [cwall.xml](AppData/Macros/CWuser/cwAll.xml) file.
 
 ### *Macro State*
 
-Each individual macro has its own settings file. In this case, [FoundAdventureLabs.xml](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CWuser/FoundAdventureLabs.xml).
+Each individual macro has its own settings file. In this case, [FoundAdventureLabs.xml](AppData/Macros/CWuser/FoundAdventureLabs.xml).
 
 ## **CW Menu**
 
-All my macros in the CW Workflow are controlled by the [CW Menu](https://raw.githubusercontent.com/ClanWallace/Dev/refs/heads/main/AppData/Macros/CW.gsk) (Which does not need to be scanned for this problem).
+All my macros in the CW Workflow are controlled by the [CW Menu](AppData/Macros/CW.gsk) (Which does not need to be scanned for this problem).
 
 ## **Found Adventure Labs**
 
-The [FoundAdventureLabs macro](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CW/FoundAdventureLabs.gsk) is selected by the user.
+The [FoundAdventureLabs macro](AppData/Macros/CW/FoundAdventureLabs.gsk) is selected by the user.
 
 * They set their preferences and then select the ‘Update Adventure Lab Finds’ button.  
 * Their browser is opened, displaying their AdLab Finds.  
-* My [Extension](https://github.com/ClanWallace/Dev/raw/refs/heads/main/Extension/foundlabs.js) (may need to scan) creates a button on that page, which they select to export [labfinds.csv](https://github.com/ClanWallace/Dev/raw/refs/heads/main/labfinds.csv).  
+* My [Extension](Extension/foundlabs.js) (may need to scan) creates a button on that page, which they select to export [labfinds.csv](labfinds.csv).  
 * They return to GSAK, click OK, and the macro imports the CSV to create the CW.FoundLabStages table.  
 * Any Adventure GUIDs that are in this table that are not in the AdventureFinds database are captured.  
-* The Adventure database, (updated with the [Missing Adventures](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CW/MissingAdventures.gsk) (No need to scan) macro), is then checked for any of these AdLabs, and copied across to the AdventureFinds database, to save having to recreate them.  
+* The Adventure database, (updated with the [Missing Adventures](AppData/Macros/CW/MissingAdventures.gsk) (No need to scan) macro), is then checked for any of these AdLabs, and copied across to the AdventureFinds database, to save having to recreate them.  
 * CW.FoundLabStages Action is now updated (Create, Update, Locked). Locked means they can be skipped in the next processes.  
-* The embedded [Python Server is started](https://github.com/ClanWallace/Dev/raw/refs/heads/main/AppData/Macros/CW/python/start_server.bat) (No need to scan).  
+* The embedded [Python Server is started](AppData/Macros/CW/python/start_server.bat) (No need to scan).  
 * A loop to create any missing AdLabs then commences.  
 * The CreateAdventureLabs sub is quite complex, using various means to get the data to create the missing AdLabs.  
   * If the Action is Create, it has always been a bulletproof proven method for my users.  
